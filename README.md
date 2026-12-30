@@ -33,12 +33,13 @@ Instead of separating sales notes and inventory records, the app connects them: 
 | Sales | Product selection, cart, quantity adjustments, checkout confirmation, and recent transaction history | ✅ Available |
 | Inventory deduction | Validates available stock and deducts quantities when a sale is recorded | ✅ Available |
 | Local persistence | SQLite database stored on the device; no cloud connection required for core flows | ✅ Available |
-| Financial reports | Date-based summaries, charts, and period comparisons | 🚧 Planned |
-| Operating expenses | Expense categories and create/edit/delete records | 🚧 Planned |
-| Backup and sync | Export/import, cloud backup, and multi-device synchronization | 🚧 Planned |
+| Financial reports | Revenue, cost of goods sold, gross profit, expenses, and estimated operating profit for today, the last 7 days, or this month, plus a 7-day trend chart | ✅ Available |
+| Operating expenses | Expense categories and create/edit/delete records | ✅ Available |
+| Backup and restore | JSON export and validated restore on Android/iOS, with a safety snapshot saved before each restore | ✅ Available |
+| Cloud sync | Cloud backup and multi-device synchronization | 🚧 Planned |
 | Authentication | User accounts and protected access | 🚧 Planned |
 
-**Accounting note:** The displayed gross profit is calculated from recorded selling prices minus recorded product purchase costs. It is **not** net profit: operating expenses, taxes, discounts, returns, and other adjustments are not yet included.
+**Accounting note:** The displayed gross profit is calculated from recorded selling prices minus recorded product purchase costs. The reports screen also shows an estimated operating profit, which is gross profit minus recorded operating expenses. Neither figure is net profit: taxes, discounts, returns, and other adjustments are not yet included.
 
 ## How it works
 
@@ -89,11 +90,14 @@ Scan the development server's QR code using **Expo Go**. For a physical device, 
 
 **Windows PowerShell tip:** If your system blocks `npm.ps1` or `npx.ps1`, use `npm.cmd ci` and `npx.cmd expo start --clear` instead.
 
-### Type-check
+### Type-check and tests
 
 ```bash
-npx tsc --noEmit
+npm run typecheck
+npm run test:ci
 ```
+
+The 15 automated tests cover sales, stock deduction, expenses, reports, error messages, and backup/restore. They run against a real SQLite database through Node.js 24, and GitHub Actions runs them on every pull request and every push to `main`.
 
 The repository uses Expo Router typed routes; starting the Expo development server regenerates route types when needed.
 
@@ -106,26 +110,29 @@ src/
 │   ├── index.tsx           # Live dashboard
 │   ├── penjualan.tsx       # Sales and transaction history
 │   ├── produk.tsx          # Product CRUD and stock
-│   ├── laporan.tsx         # Reports placeholder
-│   └── lainnya.tsx         # Additional modules placeholder
+│   ├── laporan.tsx         # Financial reports and expenses
+│   └── lainnya.tsx         # Backup/restore and upcoming modules
 ├── components/
 │   ├── app-tabs.tsx        # Native tab navigation
 │   └── app-tabs.web.tsx    # Web-specific tab implementation
 └── features/
-    └── Ventory/
+    └── ventory/
         ├── database.ts     # SQLite schema and initialization
         ├── sales.ts        # Sales, stock updates, and summary queries
+        ├── finance.ts      # Expenses and financial reports
+        ├── backup.ts       # JSON backup, validation, and restore
         ├── screen.tsx      # Shared screen components
-        └── theme.ts       # Design tokens
+        └── theme.ts        # Design tokens
+tests/                      # Automated tests (SQLite through Node.js)
 ```
 
 ## Current limitations
 
-- **Local-only storage:** Business data remains on the device. There is no automatic cloud backup; uninstalling or clearing app data can remove records.
+- **Local-only storage:** Business data remains on the device. There is no automatic cloud backup; uninstalling or clearing app data can remove records unless a backup file was exported first. Exported JSON backups are not encrypted.
 - **Native-first checkout:** The sale-saving flow uses SQLite's exclusive transaction API and is currently intended for Expo Go on Android/iOS; web checkout is not supported by this implementation.
 - **No authentication or multi-user access** in the current MVP.
-- **Stock adjustments are not yet audited** as separate stock-movement records, and expenses/returns are not yet modeled.
-- **Not production-hardened:** Automated tests, data export/restore, and distribution builds are future work.
+- **Stock adjustments are not yet audited** as separate stock-movement records, and returns are not yet modeled.
+- **Not production-hardened:** Distribution builds and the [release checklist](docs/IOS_RELEASE_CHECKLIST.md) are still open.
 
 ## Roadmap
 
@@ -133,11 +140,13 @@ src/
 - [x] Product CRUD with local SQLite storage
 - [x] Sales entry, transaction history, and automatic stock deduction
 - [x] Dashboard using stored sales and inventory data
-- [ ] Expense tracking and categories
-- [ ] Period-based financial reports and charts
+- [x] Expense tracking and categories
+- [x] Period-based financial reports and a 7-day trend chart
+- [ ] Comparisons between periods
 - [ ] Stock movement history and adjustment audit
-- [ ] Backup / restore and data migration safeguards
-- [ ] Automated tests and release-readiness checks
+- [x] JSON backup and restore with validation
+- [x] Automated tests in GitHub Actions
+- [ ] Data migration safeguards and release-readiness checks
 - [ ] Optional authentication and cloud synchronization
 
 See [Issues](https://github.com/rizkymutia/ventory-mobile/issues) for upcoming development tasks.
